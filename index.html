@@ -247,19 +247,23 @@ async function startCam() {
 
 // ---------- reading the face ----------
 // Every person's resting face is different, so SAD is measured against what this face looks like at rest.
-let restSad = null, restDrop = null, prevPts = null, motion = 0, stillAcc = 0;
+let restSad = null, restDrop = null, prevPts = null, motion = 0, stillAcc = 0, lastRead = 0;
+let sm = { s: 0, f: 0 };                         // smoothed smile and frown, so one jumpy frame can't reset STILL
+const dbg = { s: 0, f: 0, sadA: 0, sadB: 0, move: 0, neutral: false, steady: false };
 function learn(rest, value, nearRest) {           // falls quickly to a calmer value, rises slowly while the face is near rest
   if (rest === null) return value;
   if (value < rest) return rest + (value - rest) * 0.1;
   return nearRest ? rest + (value - rest) * 0.01 : rest;
 }
-function readFace(now, dt) {
+function readFace(now) {
   if (video.readyState < 2 || video.currentTime === lastT) return null;
   lastT = video.currentTime;
+  const dt = lastRead ? Math.min(0.25, (now - lastRead) / 1000) : 0;   // real time since the last camera frame
+  lastRead = now;
   const res = lm.detectForVideo(video, now);
   const cats = res.faceBlendshapes && res.faceBlendshapes[0] ? res.faceBlendshapes[0].categories : null;
   const pts = res.faceLandmarks && res.faceLandmarks[0];
-  if (!cats || !pts) { restSad = restDrop = prevPts = null; stillAcc = 0; say("NO FACE FOUND"); return { s:0, f:0, t:0 }; }
+  if (!cats || !pts) { restSad = restDrop = prevPts = null; stillAcc = 0; sm = { s: 0, f: 0 }; say("NO FACE FOUND"); return { s:0, f:0, t:0 }; }
   say("");
   const g = n => (cats.find(c => c.categoryName === n) || { score: 0 }).score;
   const avg = (a, b) => (g(a) + g(b)) / 2;
@@ -277,22 +281,28 @@ function readFace(now, dt) {
   const drop = ((pts[61].y + pts[291].y) / 2 - (pts[13].y + pts[14].y) / 2) / faceH;   // mouth corners below the lips' middle
   if (restSad === null) { restSad = sadRaw; restDrop = drop; }
   const sadA = clamp((sadRaw - restSad) / 0.7);
-  const sadB = clamp((drop - restDrop) / 0.02);
+  const sadB = clamp((drop - restDrop - 0.004) / 0.025);   // ignores tiny wobbles of the mouth corners
   const frown = clamp(Math.max(sadA, sadB) * (1 - smile));
   restSad = learn(restSad, sadRaw, smile < 0.15 && sadA < 0.2);
   restDrop = learn(restDrop, drop, smile < 0.15 && sadB < 0.2);
 
-  // NO EXTREME THOUGHTS: a neutral face that is also holding still
+  // smooth out frame-to-frame jitter
+  sm.s += (smile - sm.s) * 0.35;
+  sm.f += (frown - sm.f) * 0.35;
+
+  // NO EXTREME THOUGHTS: a relaxed face that is not moving around much
   let move = 0;
   if (prevPts) { for (let i = 0; i < pts.length; i += 12) move += Math.hypot(pts[i].x - prevPts[i].x, pts[i].y - prevPts[i].y); move /= Math.ceil(pts.length / 12) * faceH; }
   prevPts = pts;
-  motion += (move - motion) * 0.3;
-  const neutral = smile < 0.3 && frown < 0.3;
-  if (!neutral) stillAcc -= dt * 2.5;            // any real expression clears it fast
-  else if (motion < 0.006) stillAcc += dt / 2;   // calm and steady: fills up in about two seconds
-  else if (motion > 0.015) stillAcc -= dt * 1.2; // moving the head around lowers it
+  motion += (move - motion) * 0.15;
+  const neutral = sm.s < 0.4 && sm.f < 0.4;
+  const steady = motion < 0.02;
+  if (!neutral) stillAcc -= dt * 1.2;        // a clear smile or frown empties it
+  else if (steady) stillAcc += dt / 2;       // relaxed and steady: fills up in about two seconds
+  else stillAcc -= dt * 0.5;                 // relaxed but moving around: slowly drains
   stillAcc = clamp(stillAcc);
-  return { s: smile, f: frown, t: stillAcc };
+  Object.assign(dbg, { s: sm.s, f: sm.f, sadA, sadB, move: motion, neutral, steady });
+  return { s: sm.s, f: sm.f, t: stillAcc };
 }
 function meters(v) {
   $("bSmile").style.width = v.s * 100 + "%";
@@ -353,11 +363,24 @@ function spotlight() {
 const manual = { s: 0, f: 0, t: 0 };
 [["sS", "s"], ["sF", "f"], ["sT", "t"]].forEach(([id, k]) => $(id).addEventListener("input", e => { manual[k] = +e.target.value / 100; }));
 
+// ---------- hidden diagnostic panel: press D to show the raw readings ----------
+// (for testing only; it uses the computer's own font because TC Emotion has no numbers)
+let debugOn = false;
+const dbgEl = document.createElement("pre");
+dbgEl.style.cssText = "position:fixed;left:12px;top:12px;z-index:20;margin:0;padding:10px 12px;background:rgba(255,255,255,.92);font:12px/1.5 ui-monospace,Menlo,monospace;text-transform:none;word-spacing:0;display:none";
+document.body.appendChild(dbgEl);
+addEventListener("keydown", e => { if (e.key === "d" || e.key === "D") { debugOn = !debugOn; dbgEl.style.display = debugOn ? "block" : "none"; } });
+function showDebug() {
+  const f = n => n.toFixed(3);
+  dbgEl.textContent = `smile      ${f(dbg.s)}\nfrown      ${f(dbg.f)}   (signals ${f(dbg.sadA)} / ${f(dbg.sadB)})\nmovement   ${f(dbg.move)}   (still needs < 0.020)\nrelaxed    ${dbg.neutral ? "yes" : "NO"}\nsteady     ${dbg.steady ? "yes" : "NO"}\nstill      ${f(stillAcc)}`;
+}
+
 // ---------- render loop ----------
 let vals = { s: 0, f: 0, t: 0 };
 function frame(now) {
   const dt = Math.min(0.1, (now - (lastFrame || now)) / 1000); lastFrame = now;
-  if (mode === "cam" && lm) { const v = readFace(now, dt); if (v) vals = v; }
+  if (mode === "cam" && lm) { const v = readFace(now); if (v) vals = v; }
+  if (debugOn) showDebug();
   else if (mode === "manual") vals = { ...manual };
   else vals = { s: 0, f: 0, t: 0 };
   meters(vals);
