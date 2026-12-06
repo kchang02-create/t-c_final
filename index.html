@@ -380,9 +380,9 @@ let vals = { s: 0, f: 0, t: 0 };
 function frame(now) {
   const dt = Math.min(0.1, (now - (lastFrame || now)) / 1000); lastFrame = now;
   if (mode === "cam" && lm) { const v = readFace(now); if (v) vals = v; }
-  if (debugOn) showDebug();
   else if (mode === "manual") vals = { ...manual };
   else vals = { s: 0, f: 0, t: 0 };
+  if (debugOn) showDebug();
   meters(vals);
   if (mode === "cam" || mode === "manual") checkFx(vals, dt, now);
   tM = (vals.s - vals.f) * 100;
