@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAILY NEWS</title>
+<style>
+/* VOICE: casual, a bit cheeky; a news feed you feel rather than read. Everything in capitals.
+   IDEA: a grainy printed news sheet whose letters pull faces back at you.
+   PICTURE: the headline itself in TC EMOTION, moving with the reader's face.
+   COLOUR and TYPE: the designer's own grey grain, white sheets, soft lavender band, black ink; TC EMOTION only.
+   LAYOUT: one quiet centred block per screen, lavender ticker along the bottom. */
+@font-face{font-family:"TC Emotion";src:url("TCEmotion-Variable.ttf") format("truetype")}
+:root{color-scheme:light;--grey:#d8d8d6;--paper:#fbfbfa;--ink:#141414;--lav:#aaa7cf;--lav2:#c9c6e6;--mout:0;--expa:0;
+  --grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:400 18px/1.2 "TC Emotion";text-transform:uppercase;word-spacing:.45em;overflow:hidden;
+  font-variation-settings:"MOUT" 0,"EXPA" 0}
+button,input{font:inherit;text-transform:uppercase;color:inherit;word-spacing:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.screen{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;overflow-y:auto;background:var(--grey) var(--grain)}
+.screen.paper{background:var(--paper) var(--grain)}
+.view{display:none}.view.on{display:grid}
+</style>
+<div class="screen" id="screen">
+
+  <style>
+  #home{align-items:center;justify-items:start;padding:6vh max(8vw,18px) 0}
+  .home-in{display:grid;justify-items:start;gap:clamp(6px,1.2vh,12px)}
+  .title{margin:0;font-weight:400;font-size:clamp(64px,12vw,180px);line-height:.95;white-space:nowrap;
+    font-variation-settings:"MOUT" var(--idle-m,0),"EXPA" var(--idle-e,0)}
+  .sub{margin:0 0 clamp(20px,5vh,56px);font-size:clamp(17px,1.9vw,26px)}
+  .cats{display:flex;flex-wrap:wrap;gap:clamp(14px,4vw,64px)}
+  .cat{font-size:clamp(22px,2.6vw,36px);padding:8px 2px;min-height:44px;text-align:left;white-space:nowrap;
+    font-variation-settings:"MOUT" 0,"EXPA" 0;transition:font-variation-settings .5s ease}
+  .cat.good:hover,.cat.good:focus-visible{font-variation-settings:"MOUT" 100,"EXPA" 0}
+  .cat.neutral:hover,.cat.neutral:focus-visible{font-variation-settings:"MOUT" 0,"EXPA" 100}
+  .cat.bad:hover,.cat.bad:focus-visible{font-variation-settings:"MOUT" -100,"EXPA" 0}
+  .cat::after{content:"";display:block;height:2px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+  .cat:hover::after,.cat:focus-visible::after{transform:scaleX(1)}
+  </style>
+  <main class="view on" id="home">
+    <div class="home-in">
+      <h1 class="title"><span style="display:block">DAILY</span><span style="display:block">NEWS</span></h1>
+      <p class="sub">PRESS ONE CATEGORY TO START</p>
+      <div class="cats">
+        <button class="cat good" data-go="good">GOOD</button>
+        <button class="cat neutral" data-go="neutral">NEUTRAL</button>
+        <button class="cat bad" data-go="bad">BAD</button>
+      </div>
+    </div>
+  </main>
+
+  <style>
+  #story{grid-template-rows:auto minmax(0,1fr);padding:clamp(18px,3vh,32px) max(5vw,18px) 18px;gap:16px}
+  .story-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:clamp(18px,2vw,26px)}
+  .back{min-height:44px}
+  .back:hover{font-variation-settings:"MOUT" -100,"EXPA" 0}
+  .head{margin:0;align-self:center;justify-self:center;text-align:center;text-wrap:balance;font-weight:400;max-width:1200px;
+    font-size:calc(clamp(34px,6vw,100px) * (1 - var(--expa) / 280));line-height:1.04;
+    font-variation-settings:"MOUT" var(--mout),"EXPA" var(--expa)}
+  .face{justify-self:end;padding:0 max(5vw,18px) 16px;display:grid;grid-template-columns:auto minmax(0,190px);gap:14px;align-items:end;font-size:15px}
+  .cam{width:clamp(120px,14vw,180px);aspect-ratio:1;border-radius:50%;overflow:hidden;position:relative;
+    background:var(--lav2) var(--grain);display:grid;place-items:center;text-align:center;padding:14px}
+  .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);filter:grayscale(1) contrast(1.1)}
+  .cam p{position:relative;margin:0;font-size:13px;line-height:1.15}
+  .on-btn{position:absolute;inset:0;border-radius:50%;font-size:14px;line-height:1.15;padding:18px}
+  .on-btn:hover{font-variation-settings:"MOUT" 100,"EXPA" 0}
+  .meters{display:grid;gap:8px}
+  .m{display:grid;gap:3px}
+  .bar{height:3px;background:rgba(0,0,0,.12)}.bar i{display:block;height:100%;width:0;background:var(--ink)}
+  .manual{display:none;gap:8px}.manual.on{display:grid}
+  .manual label{display:grid;gap:2px}
+  .manual input{width:100%;accent-color:var(--ink);height:24px;margin:0}
+  @media(max-width:640px){.face{grid-template-columns:auto minmax(0,1fr);justify-self:stretch}.cam{width:104px}}
+  </style>
+  <section class="view" id="story" aria-live="polite">
+    <div class="story-top"><span id="tag">GOOD NEWS</span><button class="back" id="back">BACK</button></div>
+    <h2 class="head" id="headline"></h2>
+  </section>
+
+  <div class="face">
+      <div class="cam"><video id="video" playsinline muted></video><p id="cammsg"></p><button class="on-btn" id="camBtn">TURN ON CAMERA</button></div>
+      <div>
+        <div class="meters">
+          <div class="m">SMILE<div class="bar"><i id="bSmile"></i></div></div>
+          <div class="m">FROWN<div class="bar"><i id="bFrown"></i></div></div>
+          <div class="m">NOTHING<div class="bar"><i id="bStill"></i></div></div>
+        </div>
+        <div class="manual" id="manual">
+          <label>FROWN TO SMILE<input type="range" id="sM" min="-100" max="100" value="0" aria-label="Frown to smile"></label>
+          <label>NOTHING<input type="range" id="sE" min="0" max="100" value="0" aria-label="Nothing"></label>
+        </div>
+      </div>
+    </div>
+
+  <style>
+  .ticker{background:var(--lav) var(--grain);height:clamp(40px,5vh,52px);overflow:hidden;display:flex;align-items:center;white-space:nowrap;font-size:clamp(17px,1.8vw,22px)}
+  .ticker div{display:inline-block;padding-left:100%;animation:run 30s linear infinite}
+  @keyframes run{to{transform:translateX(-100%)}}
+  </style>
+  <footer class="ticker"><div id="tape">COME AND GET YOUR DAILY DOPAMINE ;)   COME AND GET YOUR DAILY DOPAMINE ;)   COME AND GET YOUR DAILY DOPAMINE ;)   COME AND GET YOUR DAILY DOPAMINE ;)</div></footer>
+</div>
+
+<script>
+{
+// Only use letters, spaces and ; : ) here: those are the only characters TC Emotion draws.
+const STORIES = {
+  good:    { tag:"GOOD NEWS",    head:"RISD IS GIVING OUT TUITION DISCOUNT OF EIGHTY PERCENT" },
+  neutral: { tag:"NEUTRAL NEWS", head:"ANOTHER DAY PASSED YET NOTHING GOOD OR BAD HAS HAPPENED" },
+  bad:     { tag:"BAD NEWS",     head:"ANOTHER TARIFF BEING IMPOSED; HANG TIGHT WITH YOUR WALLET" }
+};
+const DEFAULT_TAPE = "COME AND GET YOUR DAILY DOPAMINE ;)";
+const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+const video = $("video");
+let view = "home", lm = null, stream = null, mode = "off", lastT = -1;
+let tM = 0, tE = 0, curM = 0, curE = 0, stillSince = 0;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const tape = t => { $("tape").textContent = Array(5).fill(t).join("   "); };
+
+// ---------- views ----------
+function show(next) {
+  view = STORIES[next] ? next : "home";
+  $("home").classList.toggle("on", view === "home");
+  $("story").classList.toggle("on", view !== "home");
+  $("screen").classList.toggle("paper", view !== "home");
+  if (view === "home") { tape(DEFAULT_TAPE); return; }
+  const s = STORIES[view];
+  $("tag").textContent = s.tag;
+  $("headline").textContent = s.head;
+  tape(s.tag + " ;) " + DEFAULT_TAPE);
+  startCam();
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.go; }));
+$("back").addEventListener("click", () => { location.hash = ""; show("home"); });
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+
+// ---------- camera + face model ----------
+const say = msg => { $("cammsg").textContent = msg; $("cammsg").style.display = msg ? "" : "none";
+  $("camBtn").style.display = mode === "off" ? "" : "none"; };
+$("camBtn").addEventListener("click", startCam);
+function stopCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; video.srcObject = null;
+  if (mode !== "manual") mode = "off";
+}
+async function makeLandmarker(useGpu) {
+  const { FilesetResolver, FaceLandmarker } = await import(MP + "/vision_bundle.mjs");
+  const files = await FilesetResolver.forVisionTasks(MP + "/wasm");
+  return FaceLandmarker.createFromOptions(files, {
+    baseOptions: { modelAssetPath: MODEL, delegate: useGpu ? "GPU" : "CPU" },
+    runningMode: "VIDEO", numFaces: 1, outputFaceBlendshapes: true
+  });
+}
+async function startCam() {
+  if (mode === "manual") { say("NO CAMERA; USE THE SLIDERS"); return; }
+  if (mode === "cam" || mode === "loading") return;
+  mode = "loading"; say("ALLOW THE CAMERA TO START");
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 640, height: 480 } });
+    video.srcObject = stream; await video.play();
+    if (!lm) {
+      say("LOADING");
+      try { lm = await makeLandmarker(true); } catch (e) { lm = await makeLandmarker(false); }
+    }
+    mode = "cam"; say("");
+  } catch (err) {
+    console.warn(err); stopCam(); mode = "manual";
+    $("manual").classList.add("on");
+    say("NO CAMERA; USE THE SLIDERS");
+  }
+}
+
+// ---------- reading the face ----------
+function readFace(now) {
+  if (video.readyState < 2 || video.currentTime === lastT) return;
+  lastT = video.currentTime;
+  const res = lm.detectForVideo(video, now);
+  const cats = res.faceBlendshapes && res.faceBlendshapes[0] ? res.faceBlendshapes[0].categories : null;
+  if (!cats) { tM = 0; tE = 0; stillSince = 0; say("NO FACE FOUND"); meters(0, 0, 0); return; }
+  say("");
+  const g = n => (cats.find(c => c.categoryName === n) || { score: 0 }).score;
+  const smile = clamp((((g("mouthSmileLeft") + g("mouthSmileRight")) / 2) - 0.05) / 0.6);
+  const frown = clamp(((g("mouthFrownLeft") + g("mouthFrownRight")) / 2) * 3 + Math.max(0, (g("browDownLeft") + g("browDownRight")) / 2 - 0.25));
+  tM = (smile - frown) * 100;
+  // a still, expressionless face slowly turns into "nothing"
+  if (Math.max(smile, frown) < 0.15) { if (!stillSince) stillSince = now; } else stillSince = 0;
+  const still = stillSince ? clamp((now - stillSince) / 2500) : 0;
+  tE = still * 100;
+  meters(smile, frown, still);
+}
+function meters(s, f, st) {
+  $("bSmile").style.width = s * 100 + "%";
+  $("bFrown").style.width = f * 100 + "%";
+  $("bStill").style.width = st * 100 + "%";
+}
+$("sM").addEventListener("input", e => { tM = +e.target.value; });
+$("sE").addEventListener("input", e => { tE = +e.target.value; });
+
+// ---------- render loop ----------
+function frame(now) {
+  if (mode === "cam" && lm) readFace(now);
+  if (mode === "manual") meters(clamp(tM / 100), clamp(-tM / 100), tE / 100);
+  curM += (tM - curM) * 0.12;
+  curE += (tE - curE) * 0.08;
+  root.style.setProperty("--mout", curM.toFixed(1));
+  root.style.setProperty("--expa", curE.toFixed(1));
+  if (view === "home" && (mode === "cam" || mode === "manual")) {   // the title follows the face
+    root.style.setProperty("--idle-m", curM.toFixed(1));
+    root.style.setProperty("--idle-e", curE.toFixed(1));
+  } else if (view === "home") {   // until the camera is on, the title slowly pulls faces on its own
+    const t = now / 1000;
+    root.style.setProperty("--idle-m", (Math.sin(t * 0.8) * 100).toFixed(1));
+    root.style.setProperty("--idle-e", ((Math.sin(t * 0.33) + 1) * 25).toFixed(1));
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- keep the category words in place while they morph ----------
+// each button gets the width of its widest state, so a morphing word never pushes its neighbours
+const STATES = ['"MOUT" 0,"EXPA" 0', '"MOUT" 100,"EXPA" 0', '"MOUT" -100,"EXPA" 0', '"MOUT" 0,"EXPA" 100'];
+function lockWidths() {
+  document.querySelectorAll(".cat").forEach(b => {
+    b.style.width = ""; b.style.transition = "none";
+    let w = 0;
+    STATES.forEach(v => { b.style.fontVariationSettings = v; w = Math.max(w, b.getBoundingClientRect().width); });
+    b.style.fontVariationSettings = ""; b.style.width = Math.ceil(w) + "px";
+    b.offsetWidth; b.style.transition = "";
+  });
+}
+document.fonts.ready.then(lockWidths);
+addEventListener("resize", lockWidths);
+say("");
+show(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
