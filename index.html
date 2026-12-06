@@ -9,7 +9,7 @@
    IDEA: a grainy printed news sheet whose letters pull faces back at you.
    PICTURE: the headline itself in TC EMOTION, moving with the reader's face.
    COLOUR and TYPE: the designer's own grey grain, white sheets, soft lavender band, black ink; TC EMOTION only.
-   LAYOUT: one quiet centred block per screen, lavender ticker along the bottom. */
+   LAYOUT: one quiet block per screen, the face reader bottom right, lavender ticker along the bottom. */
 @font-face{font-family:"TC Emotion";src:url("TCEmotion-Variable.ttf") format("truetype")}
 :root{color-scheme:light;--grey:#d8d8d6;--paper:#fbfbfa;--ink:#141414;--lav:#aaa7cf;--lav2:#c9c6e6;--mout:0;--expa:0;
   --grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
@@ -19,6 +19,7 @@ body{margin:0;color:var(--ink);font:400 18px/1.2 "TC Emotion";text-transform:upp
   font-variation-settings:"MOUT" 0,"EXPA" 0}
 button,input{font:inherit;text-transform:uppercase;color:inherit;word-spacing:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
+a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -37,6 +38,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
   .home-in{display:grid;justify-items:start;gap:clamp(6px,1.2vh,12px)}
   .title{margin:0;font-weight:400;font-size:clamp(64px,12vw,180px);line-height:.95;white-space:nowrap;
     font-variation-settings:"MOUT" var(--idle-m,0),"EXPA" var(--idle-e,0)}
+  .title span{display:block}
   .sub{margin:0 0 clamp(20px,5vh,56px);font-size:clamp(17px,1.9vw,26px)}
   .cats{display:flex;flex-wrap:wrap;gap:clamp(14px,4vw,64px)}
   .cat{font-size:clamp(22px,2.6vw,36px);padding:8px 2px;min-height:44px;text-align:left;white-space:nowrap;
@@ -49,7 +51,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
   </style>
   <main class="view on" id="home">
     <div class="home-in">
-      <h1 class="title"><span style="display:block">DAILY</span><span style="display:block">NEWS</span></h1>
+      <h1 class="title" id="title"><span>DAILY</span><span>NEWS</span></h1>
       <p class="sub">PRESS ONE CATEGORY TO START</p>
       <div class="cats">
         <button class="cat good" data-go="good">GOOD</button>
@@ -62,12 +64,31 @@ button{cursor:pointer;background:none;border:0;padding:0}
   <style>
   #story{grid-template-rows:auto minmax(0,1fr);padding:clamp(18px,3vh,32px) max(5vw,18px) 18px;gap:16px}
   .story-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:clamp(18px,2vw,26px)}
-  .back{min-height:44px}
-  .back:hover{font-variation-settings:"MOUT" -100,"EXPA" 0}
-  .head{margin:0;align-self:center;justify-self:center;text-align:center;text-wrap:balance;font-weight:400;max-width:1200px;
-    font-size:calc(clamp(34px,6vw,100px) * (1 - var(--expa) / 280));line-height:1.04;
+  .story-top nav{display:flex;gap:clamp(16px,3vw,40px)}
+  .story-top button{min-height:44px}
+  .story-top button:hover{font-variation-settings:"MOUT" 100,"EXPA" 0}
+  .story-top .back:hover{font-variation-settings:"MOUT" -100,"EXPA" 0}
+  .story-mid{align-self:center;justify-self:center;display:grid;justify-items:center;gap:clamp(14px,2.4vh,24px);max-width:1200px}
+  .head{margin:0;text-align:center;text-wrap:balance;font-weight:400;
+    font-size:calc(clamp(30px,5vw,88px) * (1 - var(--expa) / 280));line-height:1.04;
     font-variation-settings:"MOUT" var(--mout),"EXPA" var(--expa)}
-  .face{justify-self:end;padding:0 max(5vw,18px) 16px;display:grid;grid-template-columns:auto minmax(0,190px);gap:14px;align-items:end;font-size:15px}
+  .head a{text-decoration:none;background:linear-gradient(var(--ink),var(--ink)) 0 100%/0 2px no-repeat;transition:background-size .4s}
+  .head a:hover,.head a:focus-visible{background-size:100% 2px}
+  .src{font-size:clamp(14px,1.4vw,18px);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
+  </style>
+  <section class="view" id="story" aria-live="polite">
+    <div class="story-top">
+      <span id="tag">GOOD NEWS</span>
+      <nav><button id="another">ANOTHER STORY</button><button class="back" id="back">BACK</button></nav>
+    </div>
+    <div class="story-mid">
+      <h2 class="head" id="headline"><a id="hlink" href="#" target="_blank" rel="noopener"></a></h2>
+      <a class="src" id="src" href="#" target="_blank" rel="noopener">READ IT AT THE SOURCE</a>
+    </div>
+  </section>
+
+  <style>
+  .face{justify-self:end;padding:0 max(5vw,18px) 16px;display:grid;grid-template-columns:auto minmax(0,230px);gap:14px;align-items:end;font-size:13px}
   .cam{width:clamp(120px,14vw,180px);aspect-ratio:1;border-radius:22%;overflow:hidden;position:relative;
     background:var(--lav2) var(--grain);display:grid;place-items:center;text-align:center;padding:14px}
   .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
@@ -75,49 +96,78 @@ button{cursor:pointer;background:none;border:0;padding:0}
   .on-btn{position:absolute;inset:0;border-radius:22%;font-size:14px;line-height:1.15;padding:18px}
   .on-btn:hover{font-variation-settings:"MOUT" 100,"EXPA" 0}
   .meters{display:grid;gap:8px}
-  .m{display:grid;gap:3px}
+  .m{display:grid;gap:3px;line-height:1.1}
   .bar{height:3px;background:rgba(0,0,0,.12)}.bar i{display:block;height:100%;width:0;background:var(--ink)}
-  .manual{display:none;gap:8px}.manual.on{display:grid}
-  .manual label{display:grid;gap:2px}
-  .manual input{width:100%;accent-color:var(--ink);height:24px;margin:0}
+  .manual{display:none;gap:6px;margin-top:8px}.manual.on{display:grid}
+  .manual input{width:100%;accent-color:var(--ink);height:22px;margin:0}
   @media(max-width:640px){.face{grid-template-columns:auto minmax(0,1fr);justify-self:stretch}.cam{width:104px}}
   </style>
-  <section class="view" id="story" aria-live="polite">
-    <div class="story-top"><span id="tag">GOOD NEWS</span><button class="back" id="back">BACK</button></div>
-    <h2 class="head" id="headline"></h2>
-  </section>
-
   <div class="face">
-      <div class="cam"><video id="video" playsinline muted></video><p id="cammsg"></p><button class="on-btn" id="camBtn">TURN ON CAMERA</button></div>
-      <div>
-        <div class="meters">
-          <div class="m">SMILE<div class="bar"><i id="bSmile"></i></div></div>
-          <div class="m">SAD<div class="bar"><i id="bFrown"></i></div></div>
-          <div class="m">STILL<div class="bar"><i id="bStill"></i></div></div>
-        </div>
-        <div class="manual" id="manual">
-          <label>SAD TO SMILE<input type="range" id="sM" min="-100" max="100" value="0" aria-label="Sad to smile"></label>
-          <label>STILL<input type="range" id="sE" min="0" max="100" value="0" aria-label="Still"></label>
-        </div>
+    <div class="cam"><video id="video" playsinline muted></video><p id="cammsg"></p><button class="on-btn" id="camBtn">TURN ON CAMERA</button></div>
+    <div>
+      <div class="meters">
+        <label class="m" for="sS">I SEE YOU SMILING<div class="bar"><i id="bSmile"></i></div><input class="manual-in" type="range" id="sS" min="0" max="100" value="0"></label>
+        <label class="m" for="sF">I SEE YOU FROWN<div class="bar"><i id="bFrown"></i></div><input class="manual-in" type="range" id="sF" min="0" max="100" value="0"></label>
+        <label class="m" for="sT">I SEE YOU HAVE NO EXTREME THOUGHTS<div class="bar"><i id="bStill"></i></div><input class="manual-in" type="range" id="sT" min="0" max="100" value="0"></label>
       </div>
     </div>
+  </div>
 
   <style>
+  .manual-in{display:none}
+  .manual-on .manual-in{display:block;width:100%;accent-color:var(--ink);height:22px;margin:2px 0 0}
+  .manual-on .bar{display:none}
   .ticker{background:var(--lav) var(--grain);height:clamp(40px,5vh,52px);overflow:hidden;display:flex;align-items:center;white-space:nowrap;font-size:clamp(17px,1.8vw,22px)}
   .ticker div{display:inline-block;padding-left:100%;animation:run 30s linear infinite}
   @keyframes run{to{transform:translateX(-100%)}}
   </style>
-  <footer class="ticker"><div id="tape">COME AND GET YOUR DAILY DOPAMINE ;)   COME AND GET YOUR DAILY DOPAMINE ;)   COME AND GET YOUR DAILY DOPAMINE ;)   COME AND GET YOUR DAILY DOPAMINE ;)</div></footer>
+  <footer class="ticker"><div id="tape">COME AND GET YOUR DAILY DOPAMINE ;)</div></footer>
 </div>
+
+<style>
+/* iMessage style screen effects */
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+.balloon{position:absolute;bottom:-260px;will-change:transform;animation:rise var(--d) cubic-bezier(.35,.05,.6,1) forwards}
+.balloon svg{display:block;animation:sway 2.2s ease-in-out infinite alternate}
+@keyframes rise{to{transform:translate(var(--x),calc(-100vh - 320px))}}
+@keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.rain{position:absolute;inset:0;background:rgba(52,56,92,.22);animation:fadeio 3.6s ease forwards}
+.drop{position:absolute;top:-90px;width:2px;border-radius:2px;background:linear-gradient(transparent,rgba(70,76,130,.75));animation:fall var(--d) linear infinite;animation-delay:var(--w)}
+@keyframes fall{to{transform:translate(-40px,calc(100vh + 120px))}}
+.spot{position:absolute;inset:0;animation:fadeio 3.4s ease forwards}
+@keyframes fadeio{0%{opacity:0}14%{opacity:1}80%{opacity:1}100%{opacity:0}}
+</style>
+<div id="fx" aria-hidden="true"></div>
 
 <script>
 {
-// Only use letters, spaces and ; : ) here: those are the only characters TC Emotion draws.
-const STORIES = {
-  good:    { tag:"GOOD NEWS",    head:"RISD IS GIVING OUT TUITION DISCOUNT OF EIGHTY PERCENT" },
-  neutral: { tag:"NEUTRAL NEWS", head:"ANOTHER DAY PASSED YET NOTHING GOOD OR BAD HAS HAPPENED" },
-  bad:     { tag:"BAD NEWS",     head:"ANOTHER TARIFF BEING IMPOSED; HANG TIGHT WITH YOUR WALLET" }
+// ---------- the news ----------
+// Real stories, picked at random. Only letters, spaces and ; : ) can be used: those are the only characters TC Emotion draws,
+// so numbers are written out in words.
+const NEWS = {
+  good: [
+    { head:"THE WORLDS LARGEST WILDLIFE CROSSING IS NOW OPEN OVER A TEN LANE FREEWAY IN CALIFORNIA", src:"PETAPIXEL", url:"https://petapixel.com/2026/12/03/worlds-largest-wildlife-crossing-opens-above-freeway-in-los-angeles/" },
+    { head:"CHILD DEATHS IN KENYA HAVE FALLEN BY TWO THIRDS", src:"GOOD GOOD GOOD", url:"https://www.goodgoodgood.co/articles/good-news-this-week-november-28-2026" },
+    { head:"US TRAFFIC DEATHS HIT THEIR LOWEST RATE SINCE TWENTY FOURTEEN", src:"GOOD GOOD GOOD", url:"https://www.goodgoodgood.co/articles/good-news-this-week-november-28-2026" },
+    { head:"A PATIENT HAS NOW LIVED ONE FULL YEAR WITH A PIG KIDNEY", src:"GOOD GOOD GOOD", url:"https://www.goodgoodgood.co/articles/good-news-this-week-november-28-2026" },
+    { head:"MINNESOTA HAS EFFECTIVELY ENDED VETERAN HOMELESSNESS ACROSS THE STATE", src:"GOOD GOOD GOOD", url:"https://www.goodgoodgood.co/articles/good-news-this-week-november-14-2026" },
+    { head:"TWENTY FOUR BABY RIGHT WHALES THIS SEASON; THE MOST SINCE TWO THOUSAND NINE", src:"GOOD GOOD GOOD", url:"https://www.goodgoodgood.co/articles/good-news-this-week-november-14-2026" }
+  ],
+  neutral: [
+    { head:"BEN STOKES IS ONE OF TWO HUNDRED EIGHTY TWO PLAYERS IN THIS MONTHS IPL AUCTION", src:"REUTERS VIA THE STAR", url:"https://www.thestar.com.my/sport/cricket/2026/12/04/cricket-former-england-captain-stokes-among-282-players-in-ipl-2027-auction" },
+    { head:"CAMEROON EXPECTS ITS ECONOMY TO GROW THREE POINT SIX PERCENT NEXT YEAR", src:"XINHUA VIA THE STAR", url:"https://www.thestar.com.my/news/world/2026/12/04/cameroon039s-economy-projected-to-grow-by-36-pct-in-2027" },
+    { head:"TIDAL WILL REMOVE TWENTY SEVEN MILLION AI GENERATED SONGS ON DECEMBER NINTH", src:"GOOD GOOD GOOD", url:"https://www.goodgoodgood.co/articles/good-news-this-week-november-28-2026" },
+    { head:"OHIO STATE NOW OFFERS THE FIRST AMERICAN SIGN LANGUAGE MAJOR IN THE BIG TEN", src:"GOOD GOOD GOOD", url:"https://www.goodgoodgood.co/articles/good-news-this-week-november-14-2026" },
+    { head:"SHERRI SHEPHERD IS THE FIRST WOMAN TO PLAY THE GENIE IN ALADDIN ON BROADWAY", src:"GOOD GOOD GOOD", url:"https://www.goodgoodgood.co/articles/good-news-this-week-november-14-2026" }
+  ],
+  bad: [
+    { head:"THE US PLANS NEW TARIFFS OF FIFTEEN TO THIRTY FIVE PERCENT ON CHINA; THE EU; BRAZIL AND MORE", src:"KOLD", url:"https://kold.com/2026/11/25/us-plans-hike-tariffs-china-eu-brazil-others-over-subsidized-production" },
+    { head:"FRANCE JUST HAD ITS HOTTEST YEAR ON RECORD; THE HEAT CAUSED NEARLY EIGHT THOUSAND DEATHS", src:"EURONEWS", url:"https://www.euronews.com/2026/12/03/france-logs-its-hottest-year-on-record-in-2026-with-fires-and-heatwaves" },
+    { head:"POUNDLAND COLLAPSED INTO ADMINISTRATION; UP TO ELEVEN THOUSAND JOBS ARE AT RISK", src:"IBTIMES", url:"https://www.ibtimes.co.uk/poundland-enters-administration-jobs-risk-1835035" },
+    { head:"HEAVY RAINS FLOODED MORE THAN TWENTY THOUSAND TENTS ACROSS GAZA", src:"DROP SITE NEWS", url:"https://www.dropsitenews.com/p/winter-floods-gaza-trump-baaja-ice-surveillance" }
+  ]
 };
+const TAG = { good:"GOOD NEWS", neutral:"NEUTRAL NEWS", bad:"BAD NEWS" };
 const DEFAULT_TAPE = "COME AND GET YOUR DAILY DOPAMINE ;)";
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
@@ -125,32 +175,44 @@ const MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/f
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const video = $("video");
-let view = "home", lm = null, stream = null, mode = "off", lastT = -1;
-let tM = 0, tE = 0, curM = 0, curE = 0, stillSince = 0;
+const calmMotion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let view = "home", lm = null, stream = null, mode = "off", lastT = -1, lastFrame = 0, current = {};
+let tM = 0, tE = 0, curM = 0, curE = 0;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const tape = t => { $("tape").textContent = Array(5).fill(t).join("   "); };
 
 // ---------- views ----------
+function pick(cat) {
+  const list = NEWS[cat];
+  let i = Math.floor(Math.random() * list.length);
+  if (list.length > 1 && i === current[cat]) i = (i + 1) % list.length;
+  current[cat] = i;
+  const s = list[i];
+  $("hlink").textContent = s.head; $("hlink").href = s.url;
+  $("src").textContent = "READ IT AT " + s.src; $("src").href = s.url;
+  tape(TAG[cat] + " ;) " + s.head + " ;) " + DEFAULT_TAPE);
+}
 function show(next) {
-  view = STORIES[next] ? next : "home";
+  view = NEWS[next] ? next : "home";
   $("home").classList.toggle("on", view === "home");
   $("story").classList.toggle("on", view !== "home");
   $("screen").classList.toggle("paper", view !== "home");
   if (view === "home") { tape(DEFAULT_TAPE); return; }
-  const s = STORIES[view];
-  $("tag").textContent = s.tag;
-  $("headline").textContent = s.head;
-  tape(s.tag + " ;) " + DEFAULT_TAPE);
+  $("tag").textContent = TAG[view];
+  pick(view);
   startCam();
 }
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.go; }));
 $("back").addEventListener("click", () => { location.hash = ""; show("home"); });
+$("another").addEventListener("click", () => pick(view));
 addEventListener("hashchange", () => show(location.hash.slice(1)));
 
 // ---------- camera + face model ----------
-const say = msg => { $("cammsg").textContent = msg; $("cammsg").style.display = msg ? "" : "none";
-  $("camBtn").style.display = mode === "off" ? "" : "none"; };
-$("camBtn").addEventListener("click", startCam);
+function say(msg) {
+  $("cammsg").textContent = msg; $("cammsg").style.display = msg ? "" : "none";
+  $("camBtn").style.display = mode === "off" ? "" : "none";
+}
+$("camBtn").addEventListener("click", () => startCam());
 function stopCam() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null; video.srcObject = null;
@@ -178,80 +240,149 @@ async function startCam() {
     mode = "cam"; say("");
   } catch (err) {
     console.warn(err); stopCam(); mode = "manual";
-    $("manual").classList.add("on");
+    document.querySelector(".face").classList.add("manual-on");
     say("NO CAMERA; USE THE SLIDERS");
   }
 }
 
 // ---------- reading the face ----------
-function readFace(now) {
-  if (video.readyState < 2 || video.currentTime === lastT) return;
+// Every person's resting face is different, so SAD is measured against what this face looks like at rest.
+let restSad = null, restDrop = null, prevPts = null, motion = 0, stillAcc = 0;
+function learn(rest, value, nearRest) {           // falls quickly to a calmer value, rises slowly while the face is near rest
+  if (rest === null) return value;
+  if (value < rest) return rest + (value - rest) * 0.1;
+  return nearRest ? rest + (value - rest) * 0.01 : rest;
+}
+function readFace(now, dt) {
+  if (video.readyState < 2 || video.currentTime === lastT) return null;
   lastT = video.currentTime;
   const res = lm.detectForVideo(video, now);
   const cats = res.faceBlendshapes && res.faceBlendshapes[0] ? res.faceBlendshapes[0].categories : null;
-  if (!cats) { tM = 0; tE = 0; stillSince = 0; restDrop = null; say("NO FACE FOUND"); meters(0, 0, 0); return; }
+  const pts = res.faceLandmarks && res.faceLandmarks[0];
+  if (!cats || !pts) { restSad = restDrop = prevPts = null; stillAcc = 0; say("NO FACE FOUND"); return { s:0, f:0, t:0 }; }
   say("");
   const g = n => (cats.find(c => c.categoryName === n) || { score: 0 }).score;
-  const smile = clamp((((g("mouthSmileLeft") + g("mouthSmileRight")) / 2) - 0.05) / 0.6);
   const avg = (a, b) => (g(a) + g(b)) / 2;
-  // SAD is much harder for the model to see than a smile, so it listens to several signals at once:
-  // 1. the model's own frown score, strongly boosted
-  const fFrown = avg("mouthFrownLeft", "mouthFrownRight") * 5;
-  // 2. sad eyebrows (inner brows raised) and a pulled-down brow
-  const fBrow = Math.max(0, g("browInnerUp") - 0.2) * 1.6 + Math.max(0, avg("browDownLeft", "browDownRight") - 0.15) * 1.4;
-  // 3. pressed or pouting lips
-  const fLips = Math.max(0, avg("mouthPressLeft", "mouthPressRight") - 0.15) * 1.2 + Math.max(0, g("mouthPucker") - 0.3) * 0.8;
-  // 4. the mouth corners dropping below this person's own resting position (measured from the face points)
-  const fGeo = cornerDrop(res.faceLandmarks && res.faceLandmarks[0], smile);
-  const frown = clamp(Math.max(fFrown + fBrow + fLips, fGeo) * (1 - smile));
-  tM = (smile - frown) * 100;
-  // a still, expressionless face slowly turns into "nothing"
-  if (Math.max(smile, frown) < 0.15) { if (!stillSince) stillSince = now; } else stillSince = 0;
-  const still = stillSince ? clamp((now - stillSince) / 2500) : 0;
-  tE = still * 100;
-  meters(smile, frown, still);
-}
-let restDrop = null;
-function cornerDrop(pts, smile) {
-  if (!pts) return 0;
   const faceH = Math.hypot(pts[10].x - pts[152].x, pts[10].y - pts[152].y) || 1;
-  const corners = (pts[61].y + pts[291].y) / 2, lips = (pts[13].y + pts[14].y) / 2;
-  const drop = (corners - lips) / faceH;              // bigger = corners lower than the middle of the lips
-  if (restDrop === null) restDrop = drop;
-  const out = clamp((drop - restDrop) / 0.02);
-  if (smile < 0.1 && out < 0.15) restDrop += (drop - restDrop) * 0.02;  // slowly learn this face's resting mouth
-  return out;
+
+  // SMILING
+  const smile = clamp((avg("mouthSmileLeft", "mouthSmileRight") - 0.05) / 0.55);
+
+  // FROWN: several weak signals together, each compared with this person's resting face
+  const sadRaw = avg("mouthFrownLeft", "mouthFrownRight") * 5
+               + g("browInnerUp") * 1.6
+               + avg("browDownLeft", "browDownRight") * 1.4
+               + avg("mouthPressLeft", "mouthPressRight") * 1.2
+               + g("mouthPucker") * 0.6;
+  const drop = ((pts[61].y + pts[291].y) / 2 - (pts[13].y + pts[14].y) / 2) / faceH;   // mouth corners below the lips' middle
+  if (restSad === null) { restSad = sadRaw; restDrop = drop; }
+  const sadA = clamp((sadRaw - restSad) / 0.7);
+  const sadB = clamp((drop - restDrop) / 0.02);
+  const frown = clamp(Math.max(sadA, sadB) * (1 - smile));
+  restSad = learn(restSad, sadRaw, smile < 0.15 && sadA < 0.2);
+  restDrop = learn(restDrop, drop, smile < 0.15 && sadB < 0.2);
+
+  // NO EXTREME THOUGHTS: a neutral face that is also holding still
+  let move = 0;
+  if (prevPts) { for (let i = 0; i < pts.length; i += 12) move += Math.hypot(pts[i].x - prevPts[i].x, pts[i].y - prevPts[i].y); move /= Math.ceil(pts.length / 12) * faceH; }
+  prevPts = pts;
+  motion += (move - motion) * 0.3;
+  const neutral = smile < 0.3 && frown < 0.3;
+  if (!neutral) stillAcc -= dt * 2.5;            // any real expression clears it fast
+  else if (motion < 0.006) stillAcc += dt / 2;   // calm and steady: fills up in about two seconds
+  else if (motion > 0.015) stillAcc -= dt * 1.2; // moving the head around lowers it
+  stillAcc = clamp(stillAcc);
+  return { s: smile, f: frown, t: stillAcc };
 }
-function meters(s, f, st) {
-  $("bSmile").style.width = s * 100 + "%";
-  $("bFrown").style.width = f * 100 + "%";
-  $("bStill").style.width = st * 100 + "%";
+function meters(v) {
+  $("bSmile").style.width = v.s * 100 + "%";
+  $("bFrown").style.width = v.f * 100 + "%";
+  $("bStill").style.width = v.t * 100 + "%";
 }
-$("sM").addEventListener("input", e => { tM = +e.target.value; });
-$("sE").addEventListener("input", e => { tE = +e.target.value; });
+
+// ---------- iMessage style effects ----------
+const FX = { s: { held: 0, last: -1e9, run: balloons }, f: { held: 0, last: -1e9, run: rain }, t: { held: 0, last: -1e9, run: spotlight } };
+let fxBusyUntil = 0;
+function checkFx(v, dt, now) {
+  for (const k in FX) {
+    const e = FX[k];
+    e.held = v[k] >= (k === "t" ? 0.98 : 0.9) ? e.held + dt : 0;
+    if (e.held > 0.35 && now - e.last > 7000 && now > fxBusyUntil && calmMotion) {
+      e.last = now; e.held = 0; fxBusyUntil = now + 3600; e.run();
+    }
+  }
+}
+const layer = $("fx");
+function clearLater(el, ms) { setTimeout(() => el.remove(), ms); }
+function balloons() {
+  const colors = ["#aaa7cf", "#c9c6e6", "#d9b8d6", "#f2d9a6", "#b8d3e6", "#8f8bc4"];
+  for (let i = 0; i < 18; i++) {
+    const b = document.createElement("div"), c = colors[i % colors.length], w = 70 + Math.random() * 60;
+    b.className = "balloon";
+    b.style.left = (Math.random() * 96 - 4) + "vw";
+    b.style.setProperty("--x", (Math.random() * 120 - 60) + "px");
+    b.style.setProperty("--d", (4.2 + Math.random() * 2.4) + "s");
+    b.style.animationDelay = (Math.random() * 1.1) + "s";
+    b.innerHTML = `<svg width="${w}" height="${w * 2.1}" viewBox="0 0 100 210"><path d="M50 118 C50 150 40 165 52 185 S48 205 50 210" fill="none" stroke="#141414" stroke-width="1.2" opacity=".5"/><ellipse cx="50" cy="58" rx="44" ry="56" fill="${c}"/><ellipse cx="34" cy="36" rx="10" ry="16" fill="#fff" opacity=".45" transform="rotate(-20 34 36)"/><path d="M44 113 L56 113 L50 121 Z" fill="${c}"/></svg>`;
+    layer.appendChild(b); clearLater(b, 8200);
+  }
+}
+function rain() {
+  const r = document.createElement("div"); r.className = "rain";
+  for (let i = 0; i < 110; i++) {
+    const d = document.createElement("i"); d.className = "drop";
+    d.style.left = (Math.random() * 108) + "vw";
+    d.style.height = (40 + Math.random() * 50) + "px";
+    d.style.setProperty("--d", (0.55 + Math.random() * 0.45) + "s");
+    d.style.setProperty("--w", (-Math.random()) + "s");
+    r.appendChild(d);
+  }
+  layer.appendChild(r); clearLater(r, 3700);
+}
+function spotlight() {
+  const target = view === "home" ? $("title") : $("headline");
+  const rc = target.getBoundingClientRect();
+  const x = rc.left + rc.width / 2, y = rc.top + rc.height / 2;
+  const rx = rc.width / 2 / 0.8 + 30, ry = rc.height / 2 / 0.8 + 30;   // an oval that just holds the words
+  const s = document.createElement("div"); s.className = "spot";
+  s.style.background = `radial-gradient(ellipse ${rx}px ${ry}px at ${x}px ${y}px, transparent 0 80%, rgba(10,10,14,.88) 100%)`;
+  layer.appendChild(s); clearLater(s, 3500);
+}
+
+// ---------- manual sliders (when there is no camera) ----------
+const manual = { s: 0, f: 0, t: 0 };
+[["sS", "s"], ["sF", "f"], ["sT", "t"]].forEach(([id, k]) => $(id).addEventListener("input", e => { manual[k] = +e.target.value / 100; }));
 
 // ---------- render loop ----------
+let vals = { s: 0, f: 0, t: 0 };
 function frame(now) {
-  if (mode === "cam" && lm) readFace(now);
-  if (mode === "manual") meters(clamp(tM / 100), clamp(-tM / 100), tE / 100);
+  const dt = Math.min(0.1, (now - (lastFrame || now)) / 1000); lastFrame = now;
+  if (mode === "cam" && lm) { const v = readFace(now, dt); if (v) vals = v; }
+  else if (mode === "manual") vals = { ...manual };
+  else vals = { s: 0, f: 0, t: 0 };
+  meters(vals);
+  if (mode === "cam" || mode === "manual") checkFx(vals, dt, now);
+  tM = (vals.s - vals.f) * 100;
+  tE = vals.t * 100;
   curM += (tM - curM) * 0.12;
   curE += (tE - curE) * 0.08;
   root.style.setProperty("--mout", curM.toFixed(1));
   root.style.setProperty("--expa", curE.toFixed(1));
-  if (view === "home" && (mode === "cam" || mode === "manual")) {   // the title follows the face
-    root.style.setProperty("--idle-m", curM.toFixed(1));
-    root.style.setProperty("--idle-e", curE.toFixed(1));
-  } else if (view === "home") {   // until the camera is on, the title slowly pulls faces on its own
-    const t = now / 1000;
-    root.style.setProperty("--idle-m", (Math.sin(t * 0.8) * 100).toFixed(1));
-    root.style.setProperty("--idle-e", ((Math.sin(t * 0.33) + 1) * 25).toFixed(1));
+  if (view === "home") {
+    if (mode === "cam" || mode === "manual") {         // the title follows the face
+      root.style.setProperty("--idle-m", curM.toFixed(1));
+      root.style.setProperty("--idle-e", curE.toFixed(1));
+    } else {                                           // until the camera is on, the title slowly pulls faces on its own
+      const t = now / 1000;
+      root.style.setProperty("--idle-m", (Math.sin(t * 0.8) * 100).toFixed(1));
+      root.style.setProperty("--idle-e", ((Math.sin(t * 0.33) + 1) * 25).toFixed(1));
+    }
   }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // ---------- keep the category words in place while they morph ----------
-// each button gets the width of its widest state, so a morphing word never pushes its neighbours
 const STATES = ['"MOUT" 0,"EXPA" 0', '"MOUT" 100,"EXPA" 0', '"MOUT" -100,"EXPA" 0', '"MOUT" 0,"EXPA" 100'];
 function lockWidths() {
   document.querySelectorAll(".cat").forEach(b => {
