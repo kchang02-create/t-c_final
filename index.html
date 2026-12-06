@@ -27,14 +27,32 @@ a{color:inherit}
 <body>
 
 <style>
-.screen{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;overflow-y:auto;background:var(--grey) var(--grain)}
+.screen{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow-y:auto;background:var(--grey) var(--grain)}
 .screen.paper{background:var(--paper) var(--grain)}
 .view{display:none}.view.on{display:grid}
 </style>
 <div class="screen" id="screen">
 
   <style>
-  #home{align-items:center;justify-items:start;padding:6vh max(8vw,18px) 0}
+  .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;
+    padding:clamp(14px,2.4vh,24px) max(5vw,18px) 0;font-size:clamp(16px,1.8vw,24px)}
+  .topbar .tag{justify-self:start}
+  .topbar nav{justify-self:end;display:flex;gap:clamp(16px,3vw,40px)}
+  .topbar button{min-height:44px}
+  .topbar button:hover{font-variation-settings:"MOUT" 100,"EXPA" 0}
+  .topbar .back:hover{font-variation-settings:"MOUT" -100,"EXPA" 0}
+  .clock{white-space:nowrap}
+  .screen:not(.paper) .story-only{visibility:hidden}
+  @media(max-width:640px){.topbar{grid-template-columns:minmax(0,1fr) auto}.clock{grid-column:1/-1;grid-row:1}}
+  </style>
+  <header class="topbar">
+    <span class="tag story-only" id="tag">GOOD NEWS</span>
+    <span class="clock" id="clock" aria-live="off"></span>
+    <nav class="story-only"><button id="another">ANOTHER STORY</button><button class="back" id="back">BACK</button></nav>
+  </header>
+
+  <style>
+  #home{align-items:center;justify-items:start;padding:2vh max(8vw,18px) 0}
   .home-in{display:grid;justify-items:start;gap:clamp(6px,1.2vh,12px)}
   .title{margin:0;font-weight:400;font-size:clamp(64px,12vw,180px);line-height:.95;white-space:nowrap;
     font-variation-settings:"MOUT" var(--idle-m,0),"EXPA" var(--idle-e,0)}
@@ -42,7 +60,7 @@ a{color:inherit}
   .sub{margin:0 0 clamp(20px,5vh,56px);font-size:clamp(17px,1.9vw,26px)}
   .cats{display:flex;flex-wrap:wrap;gap:clamp(14px,4vw,64px)}
   .cat{font-size:clamp(22px,2.6vw,36px);padding:8px 2px;min-height:44px;text-align:left;white-space:nowrap;
-    font-variation-settings:"MOUT" 0,"EXPA" 0;transition:font-variation-settings .5s ease}
+    font-variation-settings:"MOUT" 0,"EXPA" 0;transition:font-variation-settings .9s ease}
   .cat.good:hover,.cat.good:focus-visible{font-variation-settings:"MOUT" 100,"EXPA" 0}
   .cat.neutral:hover,.cat.neutral:focus-visible{font-variation-settings:"MOUT" 0,"EXPA" 100}
   .cat.bad:hover,.cat.bad:focus-visible{font-variation-settings:"MOUT" -100,"EXPA" 0}
@@ -62,12 +80,7 @@ a{color:inherit}
   </main>
 
   <style>
-  #story{grid-template-rows:auto minmax(0,1fr);padding:clamp(18px,3vh,32px) max(5vw,18px) 18px;gap:16px}
-  .story-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:clamp(18px,2vw,26px)}
-  .story-top nav{display:flex;gap:clamp(16px,3vw,40px)}
-  .story-top button{min-height:44px}
-  .story-top button:hover{font-variation-settings:"MOUT" 100,"EXPA" 0}
-  .story-top .back:hover{font-variation-settings:"MOUT" -100,"EXPA" 0}
+  #story{grid-template-rows:minmax(0,1fr);padding:clamp(12px,2vh,24px) max(5vw,18px) 18px}
   .story-mid{align-self:center;justify-self:center;display:grid;justify-items:center;gap:clamp(14px,2.4vh,24px);max-width:1200px}
   .head{margin:0;text-align:center;text-wrap:balance;font-weight:400;
     font-size:calc(clamp(30px,5vw,88px) * (1 - var(--expa) / 280));line-height:1.04;
@@ -77,10 +90,6 @@ a{color:inherit}
   .src{font-size:clamp(14px,1.4vw,18px);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
   </style>
   <section class="view" id="story" aria-live="polite">
-    <div class="story-top">
-      <span id="tag">GOOD NEWS</span>
-      <nav><button id="another">ANOTHER STORY</button><button class="back" id="back">BACK</button></nav>
-    </div>
     <div class="story-mid">
       <h2 class="head" id="headline"><a id="hlink" href="#" target="_blank" rel="noopener"></a></h2>
       <a class="src" id="src" href="#" target="_blank" rel="noopener">READ IT AT THE SOURCE</a>
@@ -181,13 +190,112 @@ let tM = 0, tE = 0, curM = 0, curE = 0;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const tape = t => { $("tape").textContent = Array(5).fill(t).join("   "); };
 
+// ---------- turning numbers and punctuation into letters (TC Emotion only draws A to Z, space and ; : ) ----------
+const ONES = "ZERO ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE THIRTEEN FOURTEEN FIFTEEN SIXTEEN SEVENTEEN EIGHTEEN NINETEEN".split(" ");
+const TENS = "  TWENTY THIRTY FORTY FIFTY SIXTY SEVENTY EIGHTY NINETY".split(" ");
+function words(n) {
+  n = Math.floor(n);
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? " " + ONES[n % 10] : "");
+  if (n < 1000) return ONES[Math.floor(n / 100)] + " HUNDRED" + (n % 100 ? " " + words(n % 100) : "");
+  for (const [v, name] of [[1e12, "TRILLION"], [1e9, "BILLION"], [1e6, "MILLION"], [1e3, "THOUSAND"]])
+    if (n >= v) return words(n / v) + " " + name + (n % v ? " " + words(n % v) : "");
+  return "";
+}
+function ordinal(w) {
+  const parts = w.split(" "), last = parts.pop();
+  const map = { ONE:"FIRST", TWO:"SECOND", THREE:"THIRD", FIVE:"FIFTH", EIGHT:"EIGHTH", NINE:"NINTH", TWELVE:"TWELFTH" };
+  parts.push(map[last] || (last.endsWith("Y") ? last.slice(0, -1) + "IETH" : last + "TH"));
+  return parts.join(" ");
+}
+function numberText(raw) {
+  const clean = raw.replace(/,/g, "");
+  const [int, dec] = clean.split(".");
+  if (int.length > 15) return "";
+  let out = words(+int || 0);
+  if (dec) out += " POINT " + dec.split("").map(d => ONES[+d]).join(" ");
+  return out;
+}
+function toFont(text) {
+  let t = String(text || "");
+  t = t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");                  // é -> e
+  t = t.replace(/\s[-\u2013\u2014|]\s[^-\u2013\u2014|]{2,40}$/, m => m.trim().split(/\s+/).length <= 5 ? "" : m);   // drop a trailing " | BBC News"
+  for (const [sym, name] of [["$", "dollars"], ["£", "pounds"], ["€", "euros"]]) {   // $5 million -> five million dollars
+    const money = new RegExp("\\" + sym + "\\s?(\\d[\\d,]*(?:\\.\\d+)?)(\\s*(?:thousand|million|billion|trillion|k|m|bn)\\b)?", "gi");
+    const big = { k: "thousand", m: "million", bn: "billion" };
+    t = t.replace(money, (m, n, b) => n + (b ? " " + (big[b.trim().toLowerCase()] || b.trim()) : "") + " " + name);
+  }
+  t = t.replace(/(\d)\s?%/g, "$1 percent").replace(/&/g, " and ").replace(/\+/g, " plus ").replace(/@/g, " at ");
+  t = t.replace(/(\d[\d,]*)(st|nd|rd|th)\b/gi, (m, n) => " " + ordinal(numberText(n)) + " ");
+  t = t.replace(/\d[\d,]*(?:\.\d+)?/g, m => " " + numberText(m) + " ");
+  t = t.replace(/['\u2018\u2019\u02bc`]/g, "");                            // world's -> worlds
+  t = t.replace(/\s[-\u2013\u2014|]\s|[!?]/g, "; ");                       // breaks in a headline become ;
+  t = t.replace(/[^A-Za-z ;:)]+/g, " ");                                     // anything else the font cannot draw
+  t = t.replace(/\s+:/g, ":").replace(/\s*;\s*/g, "; ").replace(/(;\s*)+/g, "; ").replace(/\s+/g, " ").replace(/^[;\s]+|[;\s]+$/g, "");
+  return t.toUpperCase();
+}
+
+// ---------- the clock, in words ----------
+function timeWords(d) {
+  const h = d.getHours(), m = d.getMinutes(), h12 = h % 12 || 12;
+  const mins = m === 0 ? "" : m < 10 ? " OH " + ONES[m] : " " + words(m);
+  return words(h12) + mins + (h < 12 ? " AM" : " PM");
+}
+let lastClock = "";
+function tickClock() { const t = timeWords(new Date()); if (t !== lastClock) { lastClock = t; $("clock").textContent = t; } }
+tickClock(); setInterval(tickClock, 1000);
+
+// ---------- live news from GDELT (a free worldwide news index that scores each article's tone) ----------
+// GOOD = clearly positive articles, BAD = clearly negative, NEUTRAL = articles with a flat tone. English, newest first.
+const GDELT = "https://api.gdeltproject.org/api/v2/doc/doc";
+const QUERIES = {
+  good:    "(community OR rescued OR breakthrough OR celebrates OR record OR wins OR saved OR opens) tone>5",
+  neutral: "(announces OR report OR plans OR expected OR schedule OR meeting OR update OR season) tone>-1 tone<1",
+  bad:     "(crisis OR killed OR collapse OR tariffs OR disaster OR layoffs OR flood OR war) tone<-5"
+};
+const live = {};            // category -> list of live stories, once loaded
+const liveWait = {};        // category -> pending request
+let gdeltQueue = Promise.resolve(), lastGdelt = 0;
+function gdelt(url) {       // GDELT asks for at most one request every five seconds
+  const run = gdeltQueue.then(async () => {
+    const wait = 5200 - (Date.now() - lastGdelt);
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    lastGdelt = Date.now();
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 9000);
+    try { const r = await fetch(url, { signal: ctrl.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); }
+    finally { clearTimeout(timer); }
+  });
+  gdeltQueue = run.catch(() => {});
+  return run;
+}
+function loadLive(cat) {
+  if (live[cat]) return Promise.resolve(live[cat]);
+  if (liveWait[cat]) return liveWait[cat];
+  const q = encodeURIComponent(QUERIES[cat] + " sourcelang:english");
+  const url = `${GDELT}?query=${q}&mode=artlist&format=json&sort=datedesc&maxrecords=75&timespan=1d`;
+  liveWait[cat] = gdelt(url).then(data => {
+    const seen = new Set(), list = [];
+    for (const a of (data && data.articles) || []) {
+      const head = toFont(a.title);
+      const n = head.split(" ").length;
+      if (n < 5 || n > 26 || seen.has(head) || !/^https?:/.test(a.url || "")) continue;
+      seen.add(head);
+      list.push({ head, src: toFont((a.domain || "").replace(/^www\./, "").replace(/\./g, " ")) || "THE SOURCE", url: a.url, live: true });
+    }
+    if (list.length) live[cat] = list;
+    return live[cat];
+  }).catch(() => null).finally(() => { liveWait[cat] = null; });
+  return liveWait[cat];
+}
+
 // ---------- views ----------
 function pick(cat) {
-  const list = NEWS[cat];
+  const list = live[cat] || NEWS[cat];
   let i = Math.floor(Math.random() * list.length);
   if (list.length > 1 && i === current[cat]) i = (i + 1) % list.length;
   current[cat] = i;
   const s = list[i];
+  $("story").dataset.live = s.live ? "yes" : "no";
   $("hlink").textContent = s.head; $("hlink").href = s.url;
   $("src").textContent = "READ IT AT " + s.src; $("src").href = s.url;
   tape(TAG[cat] + " ;) " + s.head + " ;) " + DEFAULT_TAPE);
@@ -199,7 +307,9 @@ function show(next) {
   $("screen").classList.toggle("paper", view !== "home");
   if (view === "home") { tape(DEFAULT_TAPE); return; }
   $("tag").textContent = TAG[view];
-  pick(view);
+  pick(view);                                      // show a story straight away
+  const cat = view;
+  if (!live[cat]) loadLive(cat).then(l => { if (l && view === cat) { current[cat] = -1; pick(cat); } });   // then swap in the latest
   startCam();
 }
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.go; }));
@@ -390,8 +500,10 @@ function frame(now) {
   if (mode === "cam" || mode === "manual") checkFx(vals, dt, now);
   tM = (vals.s - vals.f) * 100;
   tE = vals.t * 100;
-  curM += (tM - curM) * 0.12;
-  curE += (tE - curE) * 0.08;
+  // how slowly the letters follow the face: bigger numbers = slower, softer morphing (in seconds)
+  const MOUTH_SPEED = 0.45, EXPAND_SPEED = 0.6;
+  curM += (tM - curM) * (1 - Math.exp(-dt / MOUTH_SPEED));
+  curE += (tE - curE) * (1 - Math.exp(-dt / EXPAND_SPEED));
   root.style.setProperty("--mout", curM.toFixed(1));
   root.style.setProperty("--expa", curE.toFixed(1));
   if (view === "home") {
