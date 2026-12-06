@@ -68,11 +68,11 @@ button{cursor:pointer;background:none;border:0;padding:0}
     font-size:calc(clamp(34px,6vw,100px) * (1 - var(--expa) / 280));line-height:1.04;
     font-variation-settings:"MOUT" var(--mout),"EXPA" var(--expa)}
   .face{justify-self:end;padding:0 max(5vw,18px) 16px;display:grid;grid-template-columns:auto minmax(0,190px);gap:14px;align-items:end;font-size:15px}
-  .cam{width:clamp(120px,14vw,180px);aspect-ratio:1;border-radius:50%;overflow:hidden;position:relative;
+  .cam{width:clamp(120px,14vw,180px);aspect-ratio:1;border-radius:22%;overflow:hidden;position:relative;
     background:var(--lav2) var(--grain);display:grid;place-items:center;text-align:center;padding:14px}
-  .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);filter:grayscale(1) contrast(1.1)}
+  .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
   .cam p{position:relative;margin:0;font-size:13px;line-height:1.15}
-  .on-btn{position:absolute;inset:0;border-radius:50%;font-size:14px;line-height:1.15;padding:18px}
+  .on-btn{position:absolute;inset:0;border-radius:22%;font-size:14px;line-height:1.15;padding:18px}
   .on-btn:hover{font-variation-settings:"MOUT" 100,"EXPA" 0}
   .meters{display:grid;gap:8px}
   .m{display:grid;gap:3px}
@@ -92,12 +92,12 @@ button{cursor:pointer;background:none;border:0;padding:0}
       <div>
         <div class="meters">
           <div class="m">SMILE<div class="bar"><i id="bSmile"></i></div></div>
-          <div class="m">FROWN<div class="bar"><i id="bFrown"></i></div></div>
-          <div class="m">NOTHING<div class="bar"><i id="bStill"></i></div></div>
+          <div class="m">SAD<div class="bar"><i id="bFrown"></i></div></div>
+          <div class="m">STILL<div class="bar"><i id="bStill"></i></div></div>
         </div>
         <div class="manual" id="manual">
-          <label>FROWN TO SMILE<input type="range" id="sM" min="-100" max="100" value="0" aria-label="Frown to smile"></label>
-          <label>NOTHING<input type="range" id="sE" min="0" max="100" value="0" aria-label="Nothing"></label>
+          <label>SAD TO SMILE<input type="range" id="sM" min="-100" max="100" value="0" aria-label="Sad to smile"></label>
+          <label>STILL<input type="range" id="sE" min="0" max="100" value="0" aria-label="Still"></label>
         </div>
       </div>
     </div>
@@ -189,17 +189,38 @@ function readFace(now) {
   lastT = video.currentTime;
   const res = lm.detectForVideo(video, now);
   const cats = res.faceBlendshapes && res.faceBlendshapes[0] ? res.faceBlendshapes[0].categories : null;
-  if (!cats) { tM = 0; tE = 0; stillSince = 0; say("NO FACE FOUND"); meters(0, 0, 0); return; }
+  if (!cats) { tM = 0; tE = 0; stillSince = 0; restDrop = null; say("NO FACE FOUND"); meters(0, 0, 0); return; }
   say("");
   const g = n => (cats.find(c => c.categoryName === n) || { score: 0 }).score;
   const smile = clamp((((g("mouthSmileLeft") + g("mouthSmileRight")) / 2) - 0.05) / 0.6);
-  const frown = clamp(((g("mouthFrownLeft") + g("mouthFrownRight")) / 2) * 3 + Math.max(0, (g("browDownLeft") + g("browDownRight")) / 2 - 0.25));
+  const avg = (a, b) => (g(a) + g(b)) / 2;
+  // SAD is much harder for the model to see than a smile, so it listens to several signals at once:
+  // 1. the model's own frown score, strongly boosted
+  const fFrown = avg("mouthFrownLeft", "mouthFrownRight") * 5;
+  // 2. sad eyebrows (inner brows raised) and a pulled-down brow
+  const fBrow = Math.max(0, g("browInnerUp") - 0.2) * 1.6 + Math.max(0, avg("browDownLeft", "browDownRight") - 0.15) * 1.4;
+  // 3. pressed or pouting lips
+  const fLips = Math.max(0, avg("mouthPressLeft", "mouthPressRight") - 0.15) * 1.2 + Math.max(0, g("mouthPucker") - 0.3) * 0.8;
+  // 4. the mouth corners dropping below this person's own resting position (measured from the face points)
+  const fGeo = cornerDrop(res.faceLandmarks && res.faceLandmarks[0], smile);
+  const frown = clamp(Math.max(fFrown + fBrow + fLips, fGeo) * (1 - smile));
   tM = (smile - frown) * 100;
   // a still, expressionless face slowly turns into "nothing"
   if (Math.max(smile, frown) < 0.15) { if (!stillSince) stillSince = now; } else stillSince = 0;
   const still = stillSince ? clamp((now - stillSince) / 2500) : 0;
   tE = still * 100;
   meters(smile, frown, still);
+}
+let restDrop = null;
+function cornerDrop(pts, smile) {
+  if (!pts) return 0;
+  const faceH = Math.hypot(pts[10].x - pts[152].x, pts[10].y - pts[152].y) || 1;
+  const corners = (pts[61].y + pts[291].y) / 2, lips = (pts[13].y + pts[14].y) / 2;
+  const drop = (corners - lips) / faceH;              // bigger = corners lower than the middle of the lips
+  if (restDrop === null) restDrop = drop;
+  const out = clamp((drop - restDrop) / 0.02);
+  if (smile < 0.1 && out < 0.15) restDrop += (drop - restDrop) * 0.02;  // slowly learn this face's resting mouth
+  return out;
 }
 function meters(s, f, st) {
   $("bSmile").style.width = s * 100 + "%";
