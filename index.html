@@ -247,9 +247,9 @@ async function startCam() {
 
 // ---------- reading the face ----------
 // Every person's resting face is different, so SAD is measured against what this face looks like at rest.
-let restSad = null, restDrop = null, prevPts = null, motion = 0, stillAcc = 0, lastRead = 0;
-let sm = { s: 0, f: 0 };                         // smoothed smile and frown, so one jumpy frame can't reset STILL
-const dbg = { s: 0, f: 0, sadA: 0, sadB: 0, move: 0, neutral: false, steady: false };
+let restSad = null, restDrop = null, restLip = null, stillAcc = 0, lastRead = 0;
+let sm = { s: 0, f: 0, l: 0 };                         // smoothed smile and frown, so one jumpy frame can't reset STILL
+const dbg = { s: 0, f: 0, sadA: 0, sadB: 0, lip: 0, neutral: false };
 function learn(rest, value, nearRest) {           // falls quickly to a calmer value, rises slowly while the face is near rest
   if (rest === null) return value;
   if (value < rest) return rest + (value - rest) * 0.1;
@@ -263,7 +263,7 @@ function readFace(now) {
   const res = lm.detectForVideo(video, now);
   const cats = res.faceBlendshapes && res.faceBlendshapes[0] ? res.faceBlendshapes[0].categories : null;
   const pts = res.faceLandmarks && res.faceLandmarks[0];
-  if (!cats || !pts) { restSad = restDrop = prevPts = null; stillAcc = 0; sm = { s: 0, f: 0 }; say("NO FACE FOUND"); return { s:0, f:0, t:0 }; }
+  if (!cats || !pts) { restSad = restDrop = restLip = null; stillAcc = 0; sm = { s: 0, f: 0, l: 0 }; say("NO FACE FOUND"); return { s:0, f:0, t:0 }; }
   say("");
   const g = n => (cats.find(c => c.categoryName === n) || { score: 0 }).score;
   const avg = (a, b) => (g(a) + g(b)) / 2;
@@ -290,18 +290,21 @@ function readFace(now) {
   sm.s += (smile - sm.s) * 0.35;
   sm.f += (frown - sm.f) * 0.35;
 
-  // NO EXTREME THOUGHTS: a relaxed face that is not moving around much
-  let move = 0;
-  if (prevPts) { for (let i = 0; i < pts.length; i += 12) move += Math.hypot(pts[i].x - prevPts[i].x, pts[i].y - prevPts[i].y); move /= Math.ceil(pts.length / 12) * faceH; }
-  prevPts = pts;
-  motion += (move - motion) * 0.15;
-  const neutral = sm.s < 0.4 && sm.f < 0.4;
-  const steady = motion < 0.02;
-  if (!neutral) stillAcc -= dt * 1.2;        // a clear smile or frown empties it
-  else if (steady) stillAcc += dt / 2;       // relaxed and steady: fills up in about two seconds
-  else stillAcc -= dt * 0.5;                 // relaxed but moving around: slowly drains
+  // NO EXTREME THOUGHTS: only the lips count. When the mouth is neither smiling nor sad, it fills up.
+  // (eyebrows and head movement are ignored here)
+  const lipRaw = avg("mouthFrownLeft", "mouthFrownRight") * 5
+               + avg("mouthPressLeft", "mouthPressRight") * 1.2
+               + g("mouthPucker") * 0.6;
+  if (restLip === null) restLip = lipRaw;
+  const lipSadA = clamp((lipRaw - restLip) / 0.5);
+  restLip = learn(restLip, lipRaw, smile < 0.15 && lipSadA < 0.2);
+  const lipSad = Math.max(lipSadA, sadB) * (1 - smile);
+  sm.l += (lipSad - sm.l) * 0.35;
+  const lipsNeutral = sm.s < 0.4 && sm.l < 0.4;
+  if (lipsNeutral) stillAcc += dt / 2;       // lips neither smiling nor sad: fills up in about two seconds
+  else stillAcc -= dt * 1.2;                 // a smile or a sad mouth empties it
   stillAcc = clamp(stillAcc);
-  Object.assign(dbg, { s: sm.s, f: sm.f, sadA, sadB, move: motion, neutral, steady });
+  Object.assign(dbg, { s: sm.s, f: sm.f, sadA, sadB, lip: sm.l, neutral: lipsNeutral });
   return { s: sm.s, f: sm.f, t: stillAcc };
 }
 function meters(v) {
@@ -372,7 +375,7 @@ document.body.appendChild(dbgEl);
 addEventListener("keydown", e => { if (e.key === "d" || e.key === "D") { debugOn = !debugOn; dbgEl.style.display = debugOn ? "block" : "none"; } });
 function showDebug() {
   const f = n => n.toFixed(3);
-  dbgEl.textContent = `smile      ${f(dbg.s)}\nfrown      ${f(dbg.f)}   (signals ${f(dbg.sadA)} / ${f(dbg.sadB)})\nmovement   ${f(dbg.move)}   (still needs < 0.020)\nrelaxed    ${dbg.neutral ? "yes" : "NO"}\nsteady     ${dbg.steady ? "yes" : "NO"}\nstill      ${f(stillAcc)}`;
+  dbgEl.textContent = `smile      ${f(dbg.s)}\nfrown      ${f(dbg.f)}   (signals ${f(dbg.sadA)} / ${f(dbg.sadB)})\nlips sad   ${f(dbg.lip)}   (still needs smile and lips sad < 0.400)\nlips calm  ${dbg.neutral ? "yes" : "NO"}\nstill      ${f(stillAcc)}`;
 }
 
 // ---------- render loop ----------
