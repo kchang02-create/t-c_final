@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Text With Smile</title>
+<link rel="preload" href="fonts/TextWithSmile-MOUT.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<video id="cam" playsinline muted></video>
+<div id="veil"></div>
+<canvas id="wave2"></canvas>
+<canvas id="wave"></canvas>
+<div id="clock" class="smile"></div>
+<div id="meter">smile 0</div>
+
+<section id="landing">
+  <div>
+    <h1 id="title" class="smile">TEXT<br>WITH<br>SMILE</h1>
+    <div id="hint"><svg class="ring" viewBox="0 0 34 34"><circle class="bg" cx="17" cy="17" r="14"/><circle class="fg" id="enterRing" cx="17" cy="17" r="14"/></svg><span class="smile">hold a smile to go in</span></div>
+  </div>
+</section>
+
+<section id="chatwrap">
+  <div id="phone">
+    <div id="head"><div id="av">S</div><b>Smile Bot &rsaquo;</b></div>
+    <div id="log"><div class="stamp"><b>iMessage</b><br><span id="today"></span></div></div>
+    <div id="bar">
+      <div id="plus">+</div>
+      <div id="field">
+        <input id="inp" placeholder="iMessage" autocomplete="off" aria-label="Message">
+        <div id="send" title="hold a smile to send"><svg viewBox="0 0 30 30"><circle class="bg" cx="15" cy="15" r="13"/><circle class="fg" id="sendRing" cx="15" cy="15" r="13"/></svg><span>☺</span></div>
+      </div>
+    </div>
+    <div id="sendhint">type, then hold a smile to send</div>
+  </div>
+</section>
+<div id="mini" class="smile" title="back">TEXT<br>WITH<br>SMILE</div>
+
+<div id="manual"><span>no camera — drag to smile</span><input id="slider" type="range" min="-100" max="100" value="0"></div>
+<div id="status">asking for camera…</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
